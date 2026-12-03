@@ -1,0 +1,22 @@
+{
+  "name": "gemini-watermark-remover",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "lint": "oxlint",
+    "preview": "vite preview",
+    "test": "node --test src/**/*.test.ts"
+  },
+  "dependencies": {
+    "mediabunny": "^1.66.5"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "oxlint": "^1.96.0",
+    "typescript": "~7.0.2",
+    "vite": "^8.4.1"
+  }
+}

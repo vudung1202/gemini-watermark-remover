@@ -1,0 +1,129 @@
+/* Style true-black-flat, cùng hệ màu với bản Streamlit (python/theme.toml). */
+:root {
+  --ground: #000; --surface: #111; --raised: #2a2a2a; --border: #1a1a1a; --control: #444;
+  --text: #fff; --muted: #b4b4b4; --faint: #949494; --accent: #4fd8d6; --negative: #e5566f;
+  --gap: 14px; --pad: 22px; --radius-card: 20px;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--ground); color: var(--text);
+  font: 400 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.topbar, main { max-width: 1298px; margin: 0 auto; padding-left: 29px; padding-right: 29px; }
+main { padding-bottom: 64px; }
+h1, h3, p { margin: 0; }
+h1 { font-size: 20px; font-weight: 600; }
+.num { font-variant-numeric: tabular-nums; }
+.ic { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.spin { animation: spin 0.9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spin { animation-duration: 3s; } }
+
+/* Top bar: tên sản phẩm, một đường kẻ 1px phía dưới. */
+.topbar { padding-top: 14px; }
+.brand { display: flex; align-items: center; gap: 10px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+.brand b { font-size: 16px; font-weight: 600; }
+.brand span { color: var(--muted); }
+
+.title-row { display: flex; align-items: center; justify-content: space-between; gap: var(--gap); flex-wrap: wrap; padding: 18px 0 var(--gap); }
+.sub { color: var(--muted); margin-top: 6px; }
+.actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.warn { color: var(--negative); border: 1px solid var(--negative); border-radius: 12px; padding: 12px 16px; margin-bottom: var(--gap); }
+
+/* Nút: viên thuốc. Nút chính đảo màu trắng chữ đen. */
+button, .pill {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 0 16px;
+  border: 1px solid var(--control); border-radius: 999px; background: none; color: var(--text);
+  font: inherit; text-decoration: none; white-space: nowrap; cursor: pointer;
+}
+button:hover:not(:disabled), .pill:hover { border-color: var(--muted); }
+button:disabled { cursor: default; }
+:focus-visible, .pill:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.primary { background: #fff; color: #000; border: 0; padding: 0 20px; }
+.primary:hover:not(:disabled) { background: #e6e6e6; }
+.primary:disabled { background: var(--raised); color: var(--faint); }
+.ghost:disabled { color: var(--faint); }
+
+/* Hai card: video nguồn | xem trước hoặc kết quả. */
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); align-items: start; }
+.card { background: var(--surface); border-radius: var(--radius-card); padding: var(--pad); display: flex; flex-direction: column; gap: var(--gap); min-width: 0; }
+.head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
+.head h3 { font-size: 16px; font-weight: 600; }
+.head span { color: var(--faint); font-size: 12px; white-space: nowrap; }
+.hint { color: var(--muted); font-size: 13px; }
+
+/* Ô chọn file: các file đã chọn dạng chip, nút Chọn file / Thêm file. */
+.drop { background: var(--raised); border-radius: 12px; padding: 10px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.chips { display: contents; list-style: none; }
+.chips li { display: flex; align-items: center; gap: 10px; background: #000; border-radius: 12px; padding: 6px 6px 6px 10px; min-width: 0; max-width: 100%; }
+.chips li > .ic { width: 28px; height: 28px; padding: 5px; background: #fff; color: #000; border-radius: 8px; }
+.chips span { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
+.chips b { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chips small { color: var(--muted); font-size: 12px; }
+.chips button { border: 0; min-height: 0; padding: 4px; color: var(--muted); }
+.drop .pill { background: #000; position: relative; }
+.drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+
+/* Xem trước: video đầu tiên + danh sách video theo thời gian. */
+.preview { display: grid; grid-template-columns: 240px 1fr; gap: var(--gap); align-items: start; }
+.preview video, .result video { width: 100%; max-height: 533px; border-radius: 12px; background: var(--raised); display: block; }
+.frame.empty { aspect-ratio: 9 / 16; border: 1px dashed var(--control); border-radius: 12px; display: flex; align-items: center;
+  justify-content: center; padding: 24px; text-align: center; color: var(--muted); }
+.empty-note { color: var(--muted); border: 1px dashed var(--control); border-radius: 8px; padding: 12px; }
+.track { display: flex; gap: 2px; height: 6px; }
+.track span { flex: 1; background: var(--accent); border-radius: 1px; }
+.ticks { display: flex; justify-content: space-between; color: var(--faint); font-size: 12px; margin: 6px 0 10px; }
+.list { list-style: none; margin: 0; padding: 0; max-height: 460px; overflow-y: auto; }
+.list li { display: flex; align-items: center; gap: 12px; padding: 6px 0; }
+.list img, .list i { width: 36px; height: 64px; object-fit: cover; border-radius: 6px; flex: none; background: var(--raised); }
+.name { display: flex; flex-direction: column; min-width: 0; }
+.name span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.name small { color: var(--faint); font-size: 12px; }
+
+/* Bảng tiến độ khi đang xoá. */
+.status { border: 1px solid var(--control); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+.status-head { display: flex; align-items: center; gap: 10px; }
+.status.failed .status-head { color: var(--negative); }
+.status ul { margin: 0; padding-left: 20px; color: var(--muted); }
+progress { width: 100%; height: 6px; appearance: none; border: 0; border-radius: 3px; background: var(--raised); overflow: hidden; }
+progress::-webkit-progress-bar { background: var(--raised); }
+progress::-webkit-progress-value { background: var(--accent); }
+progress::-moz-progress-bar { background: var(--accent); }
+.status.failed progress { display: none; }
+
+/* Kết quả: mỗi video một hàng, nút tải lẻ; dải số liệu ở cuối. */
+.result { display: grid; grid-template-columns: 300fr 255fr; gap: var(--gap); align-items: start; }
+.meta { color: var(--muted); margin-bottom: 10px; }
+.meta b { color: var(--text); font-weight: 500; word-break: break-word; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; }
+.card > .pill { align-self: flex-start; }
+.facts { display: grid; grid-template-columns: repeat(3, 1fr); }
+.facts div { padding: 0 16px; border-left: 1px solid var(--control); }
+.facts div:first-child { padding-left: 0; border-left: 0; }
+.facts small { color: var(--muted); font-size: 12px; display: block; }
+.facts b { font-size: 24px; font-weight: 400; }
+.facts i { font-style: normal; color: var(--muted); }
+
+/* Máy tính bảng: card hẹp nên khung xem trước và danh sách xếp chồng. */
+@media (max-width: 1100px) {
+  .preview, .result { grid-template-columns: 1fr; }
+  .preview video, .frame.empty { max-width: 240px; }
+  .result video { max-width: 300px; }
+}
+@media (max-width: 640px) {
+  .topbar, main { padding-left: 16px; padding-right: 16px; }
+  .topbar { padding-top: 10px; }
+  .brand { padding-bottom: 10px; }
+  .brand span { display: none; }
+  .grid { grid-template-columns: 1fr; }
+  /* Có kết quả thì đưa lên đầu thay vì nằm dưới phần chọn video. */
+  .grid.has-result #card-preview { order: -1; }
+  .card { padding: 16px; }
+  .frame.empty { aspect-ratio: auto; min-height: 120px; max-width: none; padding: 18px; }
+  .facts div { padding: 0 10px; }
+  .facts b { font-size: 20px; }
+}

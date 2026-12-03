@@ -1,0 +1,17 @@
+# Theme true-black-flat cho app.py, dùng qua run.sh.
+[theme]
+base = "dark"
+primaryColor = "#ffffff"
+backgroundColor = "#000000"
+secondaryBackgroundColor = "#2a2a2a"
+textColor = "#ffffff"
+linkColor = "#ffffff"
+borderColor = "#444444"
+showWidgetBorder = false
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"
+baseFontSize = 14
+baseFontWeight = 400
+headingFontWeights = 600
+headingFontSizes = ["20px", "16px", "16px", "14px", "14px", "12px"]
+baseRadius = "12px"
+buttonRadius = "full"
