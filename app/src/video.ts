@@ -1,5 +1,5 @@
 /** Đọc/ghi video ngay trong trình duyệt bằng WebCodecs (qua mediabunny); thuật toán nằm ở watermark.ts. */
-import { BlobSource, BufferTarget, Conversion, Input, MP4, Mp4OutputFormat, Output, QTFF, Quality, VideoSampleSink } from 'mediabunny';
+import { BlobSource, BufferTarget, Conversion, Input, MP4, Mp4OutputFormat, Output, QTFF, Quality, VideoSampleSink, type VideoSample } from 'mediabunny';
 import { cleanPatch, detectStar, grayFromRGBA, patchRect, sampleTimes, searchArea, type Detection } from './watermark.ts';
 
 export interface VideoInfo {
@@ -35,6 +35,15 @@ async function videoTrack(input: Input) {
 
 function context(w: number, h: number) {
   return new OffscreenCanvas(w, h).getContext('2d', { willReadFrequently: true })!;
+}
+
+/**
+ * Đọc vùng r của khung hình dạng RGBA. Vẽ cả khung lệch (-x, -y) lên canvas cỡ vùng thay vì vẽ có vùng cắt:
+ * Safari (iOS) bỏ qua vùng cắt của drawImage(VideoFrame) nên sẽ vẽ cả khung thu nhỏ vào ô.
+ */
+function readRegion(sample: VideoSample, ctx: OffscreenCanvasRenderingContext2D, r: { x: number; y: number; w: number; h: number }) {
+  sample.draw(ctx, -r.x, -r.y);
+  return ctx.getImageData(0, 0, r.w, r.h).data;
 }
 
 /** Thời lượng, kích thước và ảnh khung đầu cho danh sách xem trước. */
@@ -84,9 +93,8 @@ export async function removeWatermark(file: File, onProgress: (label: string, va
     if (duration > 0) {
       for await (const sample of sink.samplesAtTimestamps(sampleTimes(duration))) {
         if (!sample) continue;
-        sample.draw(qctx, q.x, q.y, q.w, q.h, 0, 0);
+        grays.push(grayFromRGBA(readRegion(sample, qctx, q)));
         sample.close();
-        grays.push(grayFromRGBA(qctx.getImageData(0, 0, q.w, q.h).data));
       }
     }
     const det = detectStar(grays, width, height);
@@ -98,11 +106,10 @@ export async function removeWatermark(file: File, onProgress: (label: string, va
     const frames: Uint8Array[] = [];
     const times: number[] = [];
     for await (const sample of sink.samples()) {
-      sample.draw(pctx, r.x, r.y, r.w, r.h, 0, 0);
+      const rgba = readRegion(sample, pctx, r);
       times.push(sample.timestamp);
       onProgress('Đang đọc vùng logo', 0.05 + 0.3 * Math.min(1, sample.timestamp / duration));
       sample.close();
-      const rgba = pctx.getImageData(0, 0, r.w, r.h).data;
       const rgb = new Uint8Array(r.w * r.h * 3);
       for (let i = 0; i < r.w * r.h; i++) rgb.set(rgba.subarray(i * 4, i * 4 + 3), i * 3);
       frames.push(rgb);
