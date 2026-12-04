@@ -1,11 +1,13 @@
 /**
- * Tìm và xoá watermark ngôi sao bán trong suốt (kiểu Gemini / Veo) ở góc dưới phải video.
- * Bản TypeScript của python/watermark.py, giữ nguyên thuật toán và các ngưỡng; phần đọc/ghi video nằm ở video.ts.
+ * Tìm ngôi sao Gemini / Veo và chữ Dola AI ở góc dưới phải video.
+ * Thuật toán ngôi sao giữ nguyên như python/watermark.py; xử lý chữ nằm ở dola.ts.
  *
  * 1. Tìm: trung vị (khung - làm mờ 35px) trên ~10 khung góc dưới phải, so khớp mẫu ngôi sao bằng NCC.
  * 2. Xoá: căn ngôi sao ở mức dưới 1 px, nội suy Laplace toàn vùng mask; khung có chữ hoặc cạnh sắc đi qua
  *    thì dùng Reverse Alpha Blending với độ mờ từng pixel học từ chính video để không méo nét.
  */
+
+import { DOLA_WIDTH, dolaPad, dolaTemplate } from './dola.ts';
 
 // Mẫu ngôi sao 4 cánh chuẩn 49x49 (0..255), cùng dữ liệu với _STAR49_B64 bên Python nhưng đã giải nén.
 const STAR49_B64 = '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';
@@ -13,10 +15,8 @@ const STAR49 = Uint8Array.from(atob(STAR49_B64), (c) => c.charCodeAt(0));
 const MIN_SCORE = 0.5;
 const PAD = 6;
 
-export interface Detection {
-  x: number;
-  y: number;
-  size: number;
+export interface Detection extends Rect {
+  kind: 'star' | 'dola';
   score: number;
 }
 
@@ -220,7 +220,7 @@ function fft2(re: Float64Array, im: Float64Array, rows: number, cols: number, in
 const pow2 = (n: number) => 2 ** Math.ceil(Math.log2(n));
 
 /** Normalized cross-correlation (như _ncc_peak bên Python) cho nhiều cỡ mẫu; trả về đỉnh cao nhất. */
-function nccBest(image: Float32Array, ih: number, iw: number, sizes: number[], fallback: number) {
+function nccBest(image: Float32Array, ih: number, iw: number, candidates: { kind: Detection['kind']; w: number; h: number; data: Float32Array }[]) {
   const P = pow2(ih);
   const Q = pow2(iw);
   const imgRe = new Float64Array(P * Q);
@@ -239,9 +239,9 @@ function nccBest(image: Float32Array, ih: number, iw: number, sizes: number[], f
     }
   }
 
-  let best = { score: 0, ix: 0, iy: 0, size: fallback };
-  for (const sz of sizes) {
-    const t = starTemplate(sz);
+  let best: Detection | null = null;
+  for (const { kind, w, h, data: t } of candidates) {
+    const threshold = kind === 'dola' ? 0.72 : MIN_SCORE;
     let mean = 0;
     for (const v of t) mean += v;
     mean /= t.length;
@@ -251,7 +251,7 @@ function nccBest(image: Float32Array, ih: number, iw: number, sizes: number[], f
     if (tNorm < 1e-6) continue;
     const re = new Float64Array(P * Q);
     const im = new Float64Array(P * Q);
-    for (let y = 0; y < sz; y++) for (let x = 0; x < sz; x++) re[y * Q + x] = t[y * sz + x] - mean;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) re[y * Q + x] = t[y * w + x] - mean;
     fft2(re, im, P, Q, false);
     // corr = IFFT(F(ảnh) * conj(F(mẫu))): tương quan vòng, không bị cuộn ở vùng 'valid' vì đã đệm tới P x Q.
     for (let i = 0; i < re.length; i++) {
@@ -260,17 +260,19 @@ function nccBest(image: Float32Array, ih: number, iw: number, sizes: number[], f
       re[i] = r;
     }
     fft2(re, im, P, Q, true);
-    const n = sz * sz;
+    const n = w * h;
     const floor = (tNorm * 10) ** 2;
-    for (let y = 0; y <= ih - sz; y++) {
-      for (let x = 0; x <= iw - sz; x++) {
+    // Nội suy chữ cần hai hàng nền sạch, không nhận logo sát mép dưới.
+    const margin = kind === 'dola' ? dolaPad(h) : 0;
+    for (let y = 0; y <= ih - h - margin; y++) {
+      for (let x = 0; x <= iw - w; x++) {
         const a = y * (iw + 1) + x;
-        const b = a + sz * (iw + 1);
-        const sum = S[b + sz] - S[b] - S[a + sz] + S[a];
-        const sq = S2[b + sz] - S2[b] - S2[a + sz] + S2[a];
+        const b = a + h * (iw + 1);
+        const sum = S[b + w] - S[b] - S[a + w] + S[a];
+        const sq = S2[b + w] - S2[b] - S2[a + w] + S2[a];
         const corr = re[y * Q + x] / (P * Q);
         const score = corr / (tNorm * Math.sqrt(Math.max(sq - (sum * sum) / n, floor)));
-        if (score > best.score) best = { score, ix: x, iy: y, size: sz };
+        if (score >= threshold && (!best || score > best.score)) best = { kind, x, y, w, h, score };
       }
     }
   }
@@ -300,10 +302,10 @@ export function sampleTimes(duration: number): number[] {
 }
 
 /**
- * Tìm watermark ngôi sao 4 cánh ở góc dưới phải.
+ * So khớp mẫu ngôi sao và chữ Dola AI trên cùng ảnh trung vị góc dưới phải.
  * `grays`: các khung xám (0..255) của vùng searchArea(width, height), lấy ở các mốc sampleTimes(duration).
  */
-export function detectStar(grays: Float32Array[], width: number, height: number): Detection | null {
+export function detectWatermark(grays: Float32Array[], width: number, height: number): Detection | null {
   if (width < 120 || height < 120 || grays.length === 0) return null;
   const q = searchArea(width, height);
   const diff = staticDiff(grays, q.h, q.w);
@@ -311,17 +313,20 @@ export function detectStar(grays: Float32Array[], width: number, height: number)
   const sizes = [...new Set([scaled, 36, 49, 64, 72, 96])]
     .filter((s) => s >= 24 && s <= Math.min(q.w, q.h) - 8)
     .sort((a, b) => a - b);
-  const best = nccBest(diff, q.h, q.w, sizes, scaled);
-  if (best.score < MIN_SCORE) return null;
-  return { x: q.x + best.ix, y: q.y + best.iy, size: best.size, score: best.score };
+  const dolaWidths = [...new Set([DOLA_WIDTH, Math.round(Math.min(width, height) * DOLA_WIDTH / 720)])];
+  const best = nccBest(diff, q.h, q.w, [
+    ...sizes.map((s) => ({ kind: 'star' as const, w: s, h: s, data: starTemplate(s) })),
+    ...dolaWidths.filter((w) => w >= 22 && w <= q.w).map((w) => ({ kind: 'dola' as const, ...dolaTemplate(w) })),
+  ]);
+  return best && { ...best, x: q.x + best.x, y: q.y + best.y };
 }
 
 /** Vùng nhỏ quanh logo cần đọc và ghi đè (toạ độ chẵn cho yuv420). */
 export function patchRect(det: Detection, width: number, height: number): Rect {
-  const x = Math.max(0, (det.x - PAD) & ~1);
-  const y = Math.max(0, (det.y - PAD) & ~1);
-  const side = det.size + 2 * PAD + 1;
-  return { x, y, w: Math.min(width - x, side) & ~1, h: Math.min(height - y, side) & ~1 };
+  const pad = det.kind === 'dola' ? dolaPad(det.h) : PAD;
+  const x = Math.max(0, (det.x - pad) & ~1);
+  const y = Math.max(0, (det.y - pad) & ~1);
+  return { x, y, w: Math.min(width - x, det.w + 2 * pad + 1) & ~1, h: Math.min(height - y, det.h + 2 * pad + 1) & ~1 };
 }
 
 /** scipy.ndimage.shift(order=1, mode='constant', cval=0): nội suy song tuyến, ngoài biên bằng 0. */

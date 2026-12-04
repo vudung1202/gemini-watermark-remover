@@ -122,7 +122,7 @@ function renderPreview() {
     card.dataset.view = 'empty';
     card.innerHTML = '<div class="head"><h3>Xem trước</h3><span>giữ nguyên gốc</span></div>'
       + '<div class="preview"><div class="frame empty">Video cần xoá watermark sẽ hiện ở đây.</div>'
-      + '<p class="empty-note">Chưa có video nào. Hệ thống tự tìm và xoá watermark ngôi sao góc phải, '
+      + '<p class="empty-note">Chưa có video nào. Hệ thống tự tìm và xoá ngôi sao Gemini/Veo hoặc chữ Dola AI ở góc dưới phải, '
       + 'giữ nguyên hình ảnh, thời lượng và âm thanh gốc.</p></div>';
     return;
   }
@@ -135,13 +135,15 @@ function renderPreview() {
   card.querySelector('.story')!.innerHTML = storyboard();
 }
 
+const logoLabel = (r: CleanResult) => r.alpha === null ? 'Dola AI' : `ngôi sao · độ mờ ${Math.round(r.alpha * 100)}%`;
+
 function renderResult(d: NonNullable<typeof done>) {
   card.dataset.view = 'done';
   const files = d.list.map((x) => new File([x.blob], x.fileName, { type: x.blob.type || 'video/mp4' }));
   const canShare = files.length > 0 && !!navigator.canShare?.({ files: [files[0]] });
   const rows = d.list.map((x, i) => {
     const r = x.result;
-    const state = r.det ? `Đã xoá · độ mờ ${Math.round(r.alpha * 100)}%${r.audioLost ? ' · mất âm thanh' : ''}` : 'Không thấy watermark';
+    const state = r.det ? `Đã xoá ${logoLabel(r)}${r.audioLost ? ' · mất âm thanh' : ''}` : 'Không thấy watermark';
     const ext = x.fileName.slice(x.fileName.lastIndexOf('.'));
     return `<div class="result"><video src="${x.url}" controls playsinline preload="metadata"></video><div>`
       + `<p class="meta num"><b>${esc(x.name)}</b><br>${secondsVi(x.info?.duration ?? 0)} giây · ${dims(x.info)} · ${state}</p>`
@@ -200,8 +202,8 @@ async function run() {
       return;
     }
     li.textContent = result.det
-      ? `Đã xoá watermark ở ${name} (độ mờ ${Math.round(result.alpha * 100)}%)${result.audioLost ? ', không giữ được âm thanh' : ''}`
-      : `${name}: không thấy watermark ngôi sao góc phải, giữ nguyên video gốc.`;
+      ? `Đã xoá ${logoLabel(result)} ở ${name}${result.audioLost ? ', không giữ được âm thanh' : ''}`
+      : `${name}: không thấy watermark được hỗ trợ ở góc dưới phải, giữ nguyên video gốc.`;
     // Tên file tải về giống bản Python: <tên>-sach.mp4, trùng tên thì thêm số thứ tự.
     const count = (seen.get(stem(name)) ?? 0) + 1;
     seen.set(stem(name), count);

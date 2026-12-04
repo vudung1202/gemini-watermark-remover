@@ -1,7 +1,7 @@
 {
-  "name": "Xoá logo — xoá watermark Gemini khỏi video",
+  "name": "Xoá logo — xoá watermark Gemini, Veo và Dola AI",
   "short_name": "Xoá logo",
-  "description": "Xoá watermark ngôi sao Gemini / Veo khỏi video ngay trên máy. Không gửi video lên server, chạy được khi không có mạng.",
+  "description": "Xoá ngôi sao Gemini / Veo hoặc chữ Dola AI khỏi video ngay trên máy. Không gửi video lên server, chạy được khi không có mạng.",
   "lang": "vi",
   "start_url": "./",
   "scope": "./",

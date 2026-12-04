@@ -1,6 +1,7 @@
 /** Đọc/ghi video ngay trong trình duyệt bằng WebCodecs (qua mediabunny); thuật toán nằm ở watermark.ts. */
 import { BlobSource, BufferTarget, Conversion, Input, MP4, Mp4OutputFormat, Output, QTFF, Quality, VideoSampleSink, type VideoSample } from 'mediabunny';
-import { cleanPatch, detectStar, grayFromRGBA, patchRect, sampleTimes, searchArea, type Detection } from './watermark.ts';
+import { cleanDolaPatch } from './dola.ts';
+import { cleanPatch, detectWatermark, grayFromRGBA, patchRect, sampleTimes, searchArea, type Detection } from './watermark.ts';
 
 export interface VideoInfo {
   duration: number;
@@ -13,7 +14,7 @@ export interface VideoInfo {
 export interface CleanResult {
   blob: Blob;
   det: Detection | null;
-  alpha: number;
+  alpha: number | null;
   /** Âm thanh gốc không chép được sang file mới. */
   audioLost: boolean;
 }
@@ -73,7 +74,7 @@ export async function probe(file: File): Promise<VideoInfo> {
 }
 
 /**
- * Tìm và xoá watermark ngôi sao góc dưới phải. Không thấy watermark thì trả lại đúng file gốc.
+ * Tìm và xoá watermark được hỗ trợ ở góc dưới phải. Không thấy watermark thì trả lại đúng file gốc.
  * onProgress(nhãn, 0..1) báo tiến độ cho giao diện.
  */
 export async function removeWatermark(file: File, onProgress: (label: string, value: number) => void): Promise<CleanResult> {
@@ -97,8 +98,8 @@ export async function removeWatermark(file: File, onProgress: (label: string, va
         sample.close();
       }
     }
-    const det = detectStar(grays, width, height);
-    if (!det) return { blob: file, det: null, alpha: 0, audioLost: false };
+    const det = detectWatermark(grays, width, height);
+    if (!det) return { blob: file, det: null, alpha: null, audioLost: false };
 
     // 2. Đọc vùng nhỏ quanh logo của mọi khung.
     const r = patchRect(det, width, height);
@@ -120,7 +121,10 @@ export async function removeWatermark(file: File, onProgress: (label: string, va
     await new Promise((resolve) => setTimeout(resolve, 0));
     const all = new Uint8Array(frames.length * r.w * r.h * 3);
     frames.forEach((f, i) => all.set(f, i * f.length));
-    const { cleaned, alpha } = cleanPatch(all, frames.length, r.w, r.h, det.x - r.x, det.y - r.y, det.size);
+    const ox = det.x - r.x, oy = det.y - r.y;
+    const { cleaned, alpha } = det.kind === 'dola'
+      ? { cleaned: cleanDolaPatch(all, r.w, r.h, ox, oy, det.w, det.h), alpha: null }
+      : cleanPatch(all, frames.length, r.w, r.h, ox, oy, det.w);
 
     // 4. Encode lại: vẽ khung gốc rồi đè vùng sạch, giữ nguyên âm thanh và bỏ metadata (C2PA).
     const output = new Output({ format: new Mp4OutputFormat(), target: new BufferTarget() });

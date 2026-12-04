@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { test } from 'node:test';
-import { cleanPatch, detectStar, grayFromRGBA, patchRect, sampleTimes, searchArea, starTemplate } from './watermark.ts';
+import { cleanPatch, detectWatermark, grayFromRGBA, patchRect, sampleTimes, searchArea, starTemplate } from './watermark.ts';
 
 const W = 360;
 const H = 640;
@@ -38,13 +38,14 @@ function detect(frames: Uint8ClampedArray[]) {
     for (let y = 0; y < q.h; y++) crop.set(frame.subarray(((q.y + y) * W + q.x) * 4, ((q.y + y) * W + q.x + q.w) * 4), y * q.w * 4);
     return grayFromRGBA(crop);
   });
-  return detectStar(grays, W, H);
+  return detectWatermark(grays, W, H);
 }
 
 /** Xoá logo rồi trả về các khung RGB đầy đủ đã ghép vùng sạch vào. */
 function remove(frames: Uint8ClampedArray[]) {
   const det = detect(frames);
   assert.ok(det, 'phải tìm thấy watermark');
+  assert.equal(det.kind, 'star');
   const r = patchRect(det, W, H);
   const patches = new Uint8Array(N * r.w * r.h * 3);
   frames.forEach((frame, f) => {
@@ -52,7 +53,7 @@ function remove(frames: Uint8ClampedArray[]) {
       patches[((f * r.h + y) * r.w + x) * 3 + c] = frame[((r.y + y) * W + r.x + x) * 4 + c];
     }
   });
-  const { cleaned, alpha } = cleanPatch(patches, N, r.w, r.h, det.x - r.x, det.y - r.y, det.size);
+  const { cleaned, alpha } = cleanPatch(patches, N, r.w, r.h, det.x - r.x, det.y - r.y, det.w);
   const out = frames.map((frame, f) => {
     const copy = frame.slice();
     for (let y = 0; y < r.h; y++) for (let x = 0; x < r.w; x++) for (let c = 0; c < 3; c++) {
